@@ -404,6 +404,13 @@ fn detect_tools(requested: String) -> remote_tools::ToolAvailability {
 }
 
 #[tauri::command]
+async fn install_open_ssh() -> std::result::Result<(), String> {
+    remote_tools::install_open_ssh()
+        .await
+        .map_err(display_error)
+}
+
+#[tauri::command]
 async fn open_installation_guide(topic: String) -> std::result::Result<(), String> {
     remote_tools::open_help(&topic).await.map_err(display_error)
 }
@@ -1230,6 +1237,7 @@ pub fn run() {
             open_external_tool,
             detect_browser,
             detect_tools,
+            install_open_ssh,
             open_installation_guide,
             detect_rhtlc,
             set_app_language,

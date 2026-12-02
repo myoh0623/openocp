@@ -59,6 +59,8 @@ Remote OCP는 IP/SSH 연결 또는 Red Hat Training Lab Connector(`rhtlc://`) �
 
 설치 파일에는 작은 `rhtlc-wstunnel` 전송 엔진이 포함되어 있습니다. 공식 Python CLI/GUI, Firefox, VPN을 별도로 설치할 필요가 없습니다. 대시보드에는 Chrome, Chromium 또는 Edge가 필요하며, 터미널과 VS Code는 브라우저 없이 사용할 수 있습니다. 시스템 프록시 설정, 기존 브라우저 프로필, 공식 RHTLC/SSH 설정 파일은 변경하지 않습니다. 브라우저 프로필 폴더를 비워 두면 임시 프로필을 자동으로 만듭니다.
 
+Windows RHTLC 엔진은 Microsoft Visual C++ x64 런타임에 의존합니다. 엔진이 시작되지 않으면 [Microsoft Visual C++ 재배포 패키지 x64](https://aka.ms/vc14/vc_redist.x64.exe)를 내려받아 설치한 후 다시 시도하세요. RHTLC 영역에서도 이 공식 다운로드를 열 수 있으며 설치는 직접 진행합니다.
+
 **프로필 저장**을 누르면 IP 주소와 토큰을 포함한 전체 RHTLC 주소를 이 기기의 앱 로컬 프로필에 함께 저장합니다. 프로필 이름을 입력하고 연결할 때도 저장합니다. 프로필을 선택하거나 앱을 다시 실행하면 저장한 주소가 복원됩니다. 저장된 RHTLC 주소가 만료되거나 실습 환경이 바뀌면 새 주소를 붙여넣고 프로필을 다시 저장하세요.
 
 공식 RHTLC 6.0.2 클라이언트와 같은 방식으로 실습 주소를 `wss://`로 변환하고, 전송 엔진을 실행하기 전에 토큰을 포함한 포털 쿼리를 제거합니다. 전체 주소는 로컬 프로필에 저장하지만 토큰은 프로세스 실행 인자, 전송 엔진 설정 파일, 로그에 남기지 않습니다. 공개 게이트웨이의 TLS 인증서를 검증하며, 내부 실습 호스트 이름은 SOCKS 터널을 통해 해석합니다.
@@ -81,6 +83,7 @@ Remote OCP는 IP/SSH 연결 또는 Red Hat Training Lab Connector(`rhtlc://`) �
 먼저 연결한 뒤 도구를 선택하세요. IP/SSH 방식에서는 설정한 SSH IP, 포트, 사용자를 사용합니다. RHTLC 방식에서는 내장 SOCKS 전송 엔진을 통해 설정한 실습 호스트에 접근하고, 실습 환경 내부에서 호스트 이름을 해석합니다. 로컬 SSH 중계는 `127.0.0.1`에서만 수신하며 실행한 도구들이 함께 사용합니다.
 
 - **터미널**: macOS의 Terminal 또는 Windows Terminal을 엽니다. Windows Terminal이 없으면 별도의 PowerShell 창을 엽니다. Windows에는 선택적 기능인 **OpenSSH 클라이언트**가 필요합니다.
+- Windows에서 OpenSSH가 없으면 도구 설치 상태의 **OpenSSH 설치**를 누르고 Windows 관리자 권한 요청을 승인하세요. 설치 후 앱이 `ssh.exe`를 다시 확인합니다. 선택적 기능 설치에는 Windows Update 접근이 필요할 수 있으며, 관리되는 기기에서는 관리자 도움이 필요할 수 있습니다. OpenSSH는 터미널과 VS Code에 사용되며 최초 RHTLC 연결에는 사용되지 않습니다.
 - **VS Code**: 안정 버전의 VS Code와 Microsoft의 **Remote - SSH** 확장이 필요합니다. Remote OCP 전용 창에서 실행하며, 설치된 확장은 공유하고 사용자 설정은 분리합니다. 고급 설정에서 VS Code 앱 또는 실행 파일을 지정할 수 있습니다. Windows에서는 `code.cmd` 대신 `Code.exe`를 선택하세요. 포터블 버전은 독립된 연결 프로필 설정을 무시하므로 실행을 차단하고 안내 메시지를 표시합니다. 일반 설치 버전을 사용하세요.
 - **VS Code 원격 폴더**: 새 프로필의 기본값은 `/home/student`입니다. `/home/student/project`와 같은 다른 Linux 절대 경로로 수정하거나, 폴더를 열지 않으려면 비워 두세요. 원격 환경은 VS Code Server 설치 권한과 네트워크 접근을 포함한 [VS Code Remote - SSH 요구 사항](https://code.visualstudio.com/docs/remote/ssh)을 충족해야 합니다.
 - SSH 인증은 열린 도구에서 완료합니다. Remote OCP에 입력한 비밀번호와 개인 키 암호는 외부 도구로 전달하지 않습니다. 필요한 경우 고급 설정에서 개인 키 경로를 지정하세요. 암호화된 키는 외부 도구에서 잠금을 해제합니다.

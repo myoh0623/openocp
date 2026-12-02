@@ -28,10 +28,11 @@ async function fixture(initialStorage = []) {
       close() { this.open = false; this.dispatch('close'); } });
   }
   const saved = new Map(initialStorage), events = new Map(), calls = [];
-  let resolveStart, resolveTool, rejectTool;
+  let resolveStart, resolveTool, rejectTool, resolveSshInstall, rejectSshInstall;
   let dependencies = { ssh: { available: false, message: "Install OpenSSH" }, vscode: { available: true, message: "Ready" }, remoteSsh: { available: false, message: "Install Remote - SSH" } };
   const start = new Promise(resolve => { resolveStart = resolve; });
   const tool = new Promise((resolve, reject) => { resolveTool = resolve; rejectTool = reject; });
+  const sshInstall = new Promise((resolve, reject) => { resolveSshInstall = resolve; rejectSshInstall = reject; });
   const context = vm.createContext({
     document: { getElementById: id => { assert.ok(elements.has(id), id); return elements.get(id); },
       documentElement: {}, querySelector: () => ({ classList: classes() }) },
@@ -44,6 +45,7 @@ async function fixture(initialStorage = []) {
       if (name === 'detect_tools') return dependencies;
       if (name === 'start_connection') return start;
       if (name === 'open_external_tool') return tool;
+      if (name === 'install_open_ssh') return sshInstall;
       return { name: 'Test browser', path: '/test/browser' };
     }
   });
@@ -53,7 +55,7 @@ async function fixture(initialStorage = []) {
   vm.runInContext(source, context);
   await new Promise(resolve => setImmediate(resolve));
   if (!saved.has('remoteOcp.connectionProfiles.v2')) elements.get('sshIP').value = '192.0.2.10';
-  return { elements, saved, events, calls, resolveStart, resolveTool, rejectTool, setDependencies: value => { dependencies = value; }, run: code => vm.runInContext(code, context) };
+  return { elements, saved, events, calls, resolveStart, resolveTool, rejectTool, resolveSshInstall, rejectSshInstall, setDependencies: value => { dependencies = value; }, run: code => vm.runInContext(code, context) };
 }
 
 test('Connect enables tools without opening a browser, and closing browsers keeps tools active', async () => {
@@ -202,6 +204,50 @@ test('dependency checks run before connecting and can be refreshed after install
   await f.run('refreshToolsDetection()');
   assert.equal(f.elements.get('sshReadiness').textContent, 'Ready');
   assert.equal(f.elements.get('remoteSshReadiness').className, 'ready');
+});
+
+test('Windows RHTLC runtime link opens the official download', async () => {
+  const f = await fixture();
+  const ready = { available: true, message: 'Ready' };
+  f.setDependencies({ ssh: ready, vscode: ready, remoteSsh: ready, isWindows: true });
+  await f.run('refreshToolsDetection()');
+  assert.equal(f.elements.get('vcRuntimeHelp').classList.contains('hidden'), false);
+  await f.elements.get('vcRuntimeButton').dispatch('click');
+  assert.equal(f.calls.some(c => c.name === 'open_installation_guide' && c.args.topic === 'vc-redist'), true);
+  f.setDependencies({ ssh: ready, vscode: ready, remoteSsh: ready, isWindows: false });
+  await f.run('refreshToolsDetection()');
+  assert.equal(f.elements.get('vcRuntimeHelp').classList.contains('hidden'), true);
+});
+
+test('Windows OpenSSH installation is offered only when missing and rechecks after success', async () => {
+  const f = await fixture();
+  const ready = { available: true, message: 'Ready' };
+  const missing = { available: false, message: 'Install OpenSSH' };
+  f.setDependencies({ ssh: missing, vscode: ready, remoteSsh: ready, sshInstallSupported: true });
+  await f.run('refreshToolsDetection()');
+  assert.equal(f.elements.get('installSshButton').classList.contains('hidden'), false);
+  const installing = f.run('installOpenSsh()');
+  assert.equal(f.elements.get('installSshButton').disabled, true);
+  await f.run('installOpenSsh()');
+  assert.equal(f.calls.filter(c => c.name === 'install_open_ssh').length, 1);
+  f.setDependencies({ ssh: ready, vscode: ready, remoteSsh: ready, sshInstallSupported: true });
+  f.resolveSshInstall();
+  await installing;
+  assert.equal(f.elements.get('sshReadiness').textContent, 'Ready');
+  assert.equal(f.elements.get('installSshButton').classList.contains('hidden'), true);
+});
+
+test('cancelled OpenSSH installation reports the error and allows retry', async () => {
+  const f = await fixture();
+  const ready = { available: true, message: 'Ready' };
+  f.setDependencies({ ssh: { available: false, message: 'Install OpenSSH' }, vscode: ready, remoteSsh: ready, sshInstallSupported: true });
+  await f.run('refreshToolsDetection()');
+  const installing = f.run('installOpenSsh()');
+  f.rejectSshInstall('Installation cancelled');
+  await installing;
+  assert.equal(f.elements.get('errorMessage').textContent, 'Installation cancelled');
+  assert.equal(f.elements.get('installSshButton').disabled, false);
+  assert.equal(f.elements.get('installSshButton').classList.contains('hidden'), false);
 });
 
 test('launch failures remain visible across language changes and are recorded', async () => {
