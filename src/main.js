@@ -32,6 +32,7 @@ let hasLog = false;
 const openingTools = new Set();
 let connectionAttempt = 0;
 let toolsCheck = 0;
+let installingSsh = false;
 const tutorial = createTutorial({
   document, t,
   onSave(profile) {
@@ -310,6 +311,7 @@ async function refreshBrowserDetection(showResultToast = false) {
 async function refreshToolsDetection() {
   const attempt = ++toolsCheck;
   const rows = [["sshReadiness", "ssh"], ["vscodeReadiness", "vscode"], ["remoteSshReadiness", "remoteSsh"]];
+  $("installSshButton").classList.add("hidden");
   for (const [id] of rows) { $(id).textContent = t("checkingTools"); $(id).className = ""; }
   if (!window.__TAURI_INTERNALS__) {
     for (const [id] of rows) $(id).textContent = t("toolsPreview");
@@ -320,16 +322,36 @@ async function refreshToolsDetection() {
   try {
     const result = await invoke("detect_tools", { requested });
     if (attempt !== toolsCheck || requested !== fieldValue("vscodePath")) return;
+    $("vcRuntimeHelp").classList.toggle("hidden", !result.isWindows);
     for (const [id, key] of rows) {
       $(id).textContent = result[key].message;
       $(id).className = result[key].available ? "ready" : "missing";
     }
+    $("installSshButton").classList.toggle("hidden", !result.sshInstallSupported || result.ssh.available || installingSsh);
   } catch (error) {
     if (attempt === toolsCheck) {
       for (const [id] of rows) { $(id).textContent = String(error); $(id).className = "missing"; }
     }
   } finally {
     if (attempt === toolsCheck) $("checkToolsButton").disabled = false;
+  }
+}
+
+async function installOpenSsh() {
+  if (installingSsh) return;
+  installingSsh = true;
+  $("installSshButton").disabled = true;
+  $("sshReadiness").textContent = t("installingOpenSsh");
+  $("sshReadiness").className = "";
+  try {
+    await invoke("install_open_ssh");
+    showToast(t("openSshInstalled"));
+  } catch (error) {
+    showError(String(error));
+  } finally {
+    installingSsh = false;
+    $("installSshButton").disabled = false;
+    await refreshToolsDetection();
   }
 }
 
@@ -554,6 +576,8 @@ $("connectionMode").addEventListener("change", () => {
   if (fieldValue("connectionMode") === "rhtlc") void refreshRhtlcDetection();
 });
 $("checkToolsButton").addEventListener("click", refreshToolsDetection);
+$("installSshButton").addEventListener("click", installOpenSsh);
+$("vcRuntimeButton").addEventListener("click", () => openInstallationGuide("vc-redist"));
 $("dismissErrorButton").addEventListener("click", () => $("errorNotice").classList.add("hidden"));
 for (const [id, topic] of [["sshHelpButton", "ssh"], ["vscodeHelpButton", "vscode"], ["remoteSshHelpButton", "remote-ssh"]]) {
   $(id).addEventListener("click", () => openInstallationGuide(topic));

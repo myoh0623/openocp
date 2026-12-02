@@ -348,8 +348,16 @@
     "ko": "데스크톱 앱에 RHTLC 연결 기능이 포함되어 있습니다."
   },
   "rhtlcReady": {
-    "en": "Built-in RHTLC engine ready",
-    "ko": "내장 RHTLC 엔진 준비 완료"
+    "en": "Built-in RHTLC engine found",
+    "ko": "내장 RHTLC 엔진 파일 확인됨"
+  },
+  "vcRuntimeHint": {
+    "en": "If the RHTLC engine cannot start, install the Microsoft Visual C++ x64 runtime and retry.",
+    "ko": "RHTLC 엔진이 시작되지 않으면 Microsoft Visual C++ x64 런타임을 설치한 후 다시 시도하세요."
+  },
+  "vcRuntimeDownload": {
+    "en": "Download Microsoft Visual C++ x64 ↗",
+    "ko": "Microsoft Visual C++ x64 다운로드 ↗"
   },
   "browserCount": {
     "en": " · Browsers: {count}",
@@ -434,6 +442,18 @@
   "installationGuide": {
     "en": "Installation guide ↗",
     "ko": "설치 안내 ↗"
+  },
+  "installOpenSsh": {
+    "en": "Install OpenSSH",
+    "ko": "OpenSSH 설치"
+  },
+  "installingOpenSsh": {
+    "en": "Installing OpenSSH Client… Approve the Windows administrator prompt.",
+    "ko": "OpenSSH 클라이언트를 설치하는 중… Windows 관리자 권한 요청을 승인하세요."
+  },
+  "openSshInstalled": {
+    "en": "OpenSSH Client is ready for Terminal and VS Code.",
+    "ko": "터미널과 VS Code에서 사용할 OpenSSH 클라이언트가 준비되었습니다."
   },
   "dismissError": {
     "en": "Dismiss",

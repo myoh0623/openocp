@@ -654,6 +654,8 @@ impl DependencyStatus {
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ToolAvailability {
     ssh: DependencyStatus,
+    is_windows: bool,
+    ssh_install_supported: bool,
     vscode: DependencyStatus,
     remote_ssh: DependencyStatus,
 }
@@ -661,6 +663,8 @@ pub(crate) struct ToolAvailability {
 pub(crate) fn detect_tools(requested: &str) -> ToolAvailability {
     ToolAvailability {
         ssh: DependencyStatus::from_result(find_ssh().map(|_| ())),
+        is_windows: cfg!(windows),
+        ssh_install_supported: cfg!(windows),
         vscode: DependencyStatus::from_result(supported_vscode(requested).map(|_| ())),
         remote_ssh: DependencyStatus::from_result(
             extensions_directory().and_then(|p| require_remote_ssh(&p)),
@@ -668,10 +672,57 @@ pub(crate) fn detect_tools(requested: &str) -> ToolAvailability {
     }
 }
 
+/// Install the Windows client only after the user requests it and accepts UAC.
+#[cfg(windows)]
+pub(crate) async fn install_open_ssh() -> Result<()> {
+    use base64::{Engine as _, engine::general_purpose::STANDARD};
+    if find_ssh().is_ok() {
+        return Ok(());
+    }
+    let child_script = "$ErrorActionPreference='Stop'; try { Add-WindowsCapability -Online -Name 'OpenSSH.Client~~~~0.0.1.0' | Out-Null; if ((Get-WindowsCapability -Online -Name 'OpenSSH.Client~~~~0.0.1.0').State -ne 'Installed') { exit 2 }; exit 0 } catch { exit 1 }";
+    let utf16: Vec<u8> = child_script
+        .encode_utf16()
+        .flat_map(u16::to_le_bytes)
+        .collect();
+    let encoded = STANDARD.encode(utf16);
+    let script = format!(
+        "try {{ $p = Start-Process -FilePath (Join-Path $PSHOME 'powershell.exe') -Verb RunAs -ArgumentList '-NoProfile','-NonInteractive','-EncodedCommand','{encoded}' -Wait -PassThru -ErrorAction Stop; exit $p.ExitCode }} catch {{ exit 1 }}"
+    );
+    let root = env::var_os("SystemRoot").context("SystemRoot is unavailable")?;
+    let mut command =
+        Command::new(PathBuf::from(root).join("System32/WindowsPowerShell/v1.0/powershell.exe"));
+    command.args(["-NoProfile", "-NonInteractive", "-Command", &script]);
+    command.creation_flags(0x08000000);
+    let status = command.status().await.context(tr!(
+        "Could not start the OpenSSH installer.",
+        "OpenSSH 설치 프로그램을 시작하지 못했습니다."
+    ))?;
+    if !status.success() {
+        tr_bail!(
+            "OpenSSH installation was cancelled or failed. Approve the administrator prompt and check Windows optional-feature and update settings, then try again.",
+            "OpenSSH 설치가 취소되었거나 실패했습니다. 관리자 권한 요청을 승인하고 Windows 선택적 기능과 업데이트 설정을 확인한 후 다시 시도하세요."
+        );
+    }
+    find_ssh().context(tr!(
+        "OpenSSH was installed but ssh.exe was not found. Restart Windows and check again.",
+        "OpenSSH가 설치되었지만 ssh.exe를 찾지 못했습니다. Windows를 다시 시작한 후 확인하세요."
+    ))?;
+    Ok(())
+}
+
+#[cfg(not(windows))]
+pub(crate) async fn install_open_ssh() -> Result<()> {
+    tr_bail!(
+        "OpenSSH installation is available on Windows only.",
+        "OpenSSH 설치 기능은 Windows에서만 사용할 수 있습니다."
+    )
+}
+
 pub(crate) fn help_url(topic: &str) -> Result<&'static str> {
     match topic {
         "rol" => Ok("https://rol.redhat.com/rol/app/"),
         "github" => Ok("https://github.com/myoh0623/openocp"),
+        "vc-redist" => Ok("https://aka.ms/vc14/vc_redist.x64.exe"),
         "ssh" => Ok(
             "https://learn.microsoft.com/en-us/windows-server/administration/openssh/openssh-install-firstuse",
         ),

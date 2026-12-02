@@ -106,6 +106,10 @@
                 <small class="field-hint" data-i18n="rhtlcHint">Select Copy RHTLC URL in the lab portal and paste it here. No separate RHTLC client or VPN is needed.</small>
                 <small class="field-hint" id="rhtlcDetection" aria-live="polite"></small>
               </label>
+              <div id="vcRuntimeHelp" class="hidden">
+                <small class="field-hint" data-i18n="vcRuntimeHint">If the RHTLC engine cannot start, install the Microsoft Visual C++ x64 runtime and retry.</small>
+                <button class="text-button" id="vcRuntimeButton" type="button" data-i18n="vcRuntimeDownload">Download Microsoft Visual C++ x64 ↗</button>
+              </div>
             </div>
             <div id="sshFields" class="form-grid">
               <label class="field wide">
@@ -174,7 +178,7 @@
                 <strong data-i18n="toolReadiness">Tool installation status</strong>
                 <button class="text-button" id="checkToolsButton" type="button" data-i18n="checkAgain">Check again</button>
               </div>
-              <div class="dependency-row"><span>OpenSSH</span><small id="sshReadiness"></small><button class="text-button" id="sshHelpButton" type="button" data-i18n="installationGuide">Installation guide ↗</button></div>
+              <div class="dependency-row"><span>OpenSSH</span><small id="sshReadiness"></small><div class="dependency-actions"><button class="text-button hidden" id="installSshButton" type="button" data-i18n="installOpenSsh">Install OpenSSH</button><button class="text-button" id="sshHelpButton" type="button" data-i18n="installationGuide">Installation guide ↗</button></div></div>
               <div class="dependency-row"><span>VS Code</span><small id="vscodeReadiness"></small><button class="text-button" id="vscodeHelpButton" type="button" data-i18n="installationGuide">Installation guide ↗</button></div>
               <div class="dependency-row"><span>Remote - SSH</span><small id="remoteSshReadiness"></small><button class="text-button" id="remoteSshHelpButton" type="button" data-i18n="installationGuide">Installation guide ↗</button></div>
             </div>
